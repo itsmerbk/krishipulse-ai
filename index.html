@@ -1,7 +1,4 @@
-mkdir -p ~/krishipulse-ai && cd ~/krishipulse-ai
 pbpaste > index.html
-git init -b main
 git add index.html
-git commit -m "KrishiPulse AI Round 2 prototype"
-gh repo create krishipulse-ai --public --source=. --remote=origin --push
-gh api -X POST repos/itsmerbk/krishipulse-ai/pages --input - <<< '{"source":{"branch":"main","path":"/"}}'
+git commit -m "Add full KrishiPulse AI prototype"
+git push
