@@ -1,354 +1,627 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="scroll-smooth">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KrishiPulse AI — Voice-First Agri Co-Pilot & Direct Mandi Routing</title>
+  <title>KrishiPulse AI — Farm Smarter on WhatsApp</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    body { background: #070b0a; color: #f1f5f9; font-family: Inter, system-ui, -apple-system, sans-serif; }
-    .glass { background: rgba(15, 23, 20, 0.78); backdrop-filter: blur(12px); border: 1px solid rgba(16, 185, 129, 0.18); }
-    .tab-btn.active { background: #10b981; color: #052e16; font-weight: 700; }
-    @keyframes scan { 0% { top: 0%; } 50% { top: 92%; } 100% { top: 0%; } }
-    .laser { position: absolute; left: 0; right: 0; height: 3px; background: #10b981; box-shadow: 0 0 14px #10b981; animation: scan 2s linear infinite; }
+    * { font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; }
+    body { background: #040806; color: #f8fafc; overflow-x: hidden; }
+
+    /* Fixed 3D Floating Agricultural Photo Mosaic Background */
+    .mosaic-bg {
+      position: fixed; inset: -10%; z-index: -2;
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px;
+      transform: perspective(1000px) rotateX(12deg) rotateZ(-6deg) scale(1.12);
+      opacity: 0.24; pointer-events: none;
+      animation: slowFloat 28s ease-in-out infinite alternate;
+    }
+    .mosaic-tile {
+      border-radius: 16px; overflow: hidden; height: 180px;
+      background-size: cover; background-position: center;
+      border: 1px solid rgba(74, 222, 128, 0.15);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+    }
+    @keyframes slowFloat {
+      0% { transform: perspective(1000px) rotateX(12deg) rotateZ(-6deg) scale(1.12) translateY(0px); }
+      100% { transform: perspective(1000px) rotateX(10deg) rotateZ(-4deg) scale(1.15) translateY(-28px); }
+    }
+    .vignette {
+      position: fixed; inset: 0; z-index: -1; pointer-events: none;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(34, 197, 94, 0.14), transparent 45%),
+        radial-gradient(circle at 80% 75%, rgba(16, 185, 129, 0.12), transparent 45%),
+        linear-gradient(180deg, rgba(4,8,6,0.72) 0%, rgba(4,8,6,0.86) 50%, rgba(4,8,6,0.96) 100%);
+    }
+
+    /* Glassmorphism & Neon Accents */
+    .glass-card {
+      background: rgba(12, 20, 16, 0.72);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .glass-pill {
+      background: rgba(14, 22, 18, 0.78);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .neon-text {
+      background: linear-gradient(90deg, #4ade80, #22c55e, #a3e635);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .neon-btn {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      box-shadow: 0 0 28px rgba(34, 197, 94, 0.42);
+      transition: all 0.25s ease;
+    }
+    .neon-btn:hover { transform: translateY(-2px); box-shadow: 0 0 38px rgba(34, 197, 94, 0.65); }
+
+    /* Realistic iPhone Mockup */
+    .phone-frame {
+      background: #0a0f0d;
+      border: 7px solid #1e2923;
+      border-radius: 44px;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.75), 0 0 0 1px rgba(74,222,128,0.18), inset 0 0 18px rgba(0,0,0,0.8);
+      position: relative; overflow: hidden;
+    }
+    .phone-notch {
+      width: 110px; height: 24px; background: #000; border-radius: 999px;
+      margin: 10px auto 6px; position: relative; z-index: 10;
+    }
+
+    /* Laser Scan Animation */
+    @keyframes scanLine { 0% { top: 8%; } 50% { top: 88%; } 100% { top: 8%; } }
+    .scan-laser {
+      position: absolute; left: 8%; right: 8%; height: 3px;
+      background: #4ade80; box-shadow: 0 0 16px #22c55e, 0 0 30px #22c55e;
+      animation: scanLine 2s ease-in-out infinite;
+    }
+
+    /* Scroll Reveal */
+    .reveal { opacity: 0; transform: translateY(24px); transition: all 0.7s cubic-bezier(.16,1,.3,1); }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    .feature-tab.active {
+      background: rgba(34, 197, 94, 0.14);
+      border-color: rgba(74, 222, 128, 0.45);
+    }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
-  <!-- Top Navbar -->
-  <header class="sticky top-0 z-30 glass border-b border-emerald-500/20 px-4 md:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
-    <div class="flex items-center gap-3">
-      <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-400 font-black text-lg">K</div>
-      <div>
-        <div class="font-bold text-white leading-tight flex items-center gap-2">
-          KrishiPulse AI
-          <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Live Prototype</span>
-        </div>
-        <div class="text-xs text-slate-400">Adaptics Hackathon R2 • Built by Bharathkumar R</div>
+<body>
+  <!-- Animated Agricultural Photo Mosaic Background -->
+  <div class="mosaic-bg" id="mosaicBg"></div>
+  <div class="vignette"></div>
+
+  <!-- Floating Pill Navbar -->
+  <header class="fixed top-4 inset-x-0 z-50 px-4">
+    <div class="max-w-6xl mx-auto glass-pill rounded-full px-4 md:px-6 py-2.5 flex items-center justify-between gap-3">
+      <a href="#" class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-green-400 to-emerald-600 flex items-center justify-center text-emerald-950 font-extrabold text-sm shadow-lg shadow-green-500/30">K</div>
+        <span class="font-extrabold tracking-tight text-white text-sm md:text-base">KrishiPulse<span class="text-green-400">AI</span></span>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-6 text-xs font-medium text-slate-300">
+        <a href="#features" class="hover:text-green-400 transition">Features</a>
+        <a href="#how-it-works" class="hover:text-green-400 transition">How It Works</a>
+        <a href="#mandi-lab" class="hover:text-green-400 transition">ONDC & Vision</a>
+        <a href="#testimonials" class="hover:text-green-400 transition">Testimonials</a>
+        <a href="#about" class="hover:text-green-400 transition">About</a>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <select id="globalLang" onchange="syncLang()" class="bg-white/5 border border-white/10 text-xs text-slate-200 rounded-full px-3 py-1.5 focus:outline-none focus:border-green-400">
+          <option value="en-IN" class="bg-slate-900">🌐 EN</option>
+          <option value="ta-IN" class="bg-slate-900">🌐 தமிழ்</option>
+          <option value="hi-IN" class="bg-slate-900">🌐 हिन्दी</option>
+          <option value="te-IN" class="bg-slate-900">🌐 తెలుగు</option>
+        </select>
+        <a href="#hero-phone" class="neon-btn text-emerald-950 font-bold text-xs px-4 py-1.5 rounded-full">Try Live</a>
       </div>
     </div>
-    <nav class="flex flex-wrap gap-1.5 text-xs md:text-sm">
-      <button onclick="showTab('overview')" id="btn-overview" class="tab-btn active px-3 py-1.5 rounded-lg transition">Overview</button>
-      <button onclick="showTab('voice')" id="btn-voice" class="tab-btn px-3 py-1.5 rounded-lg text-slate-300 hover:bg-white/5 transition">Voice Co-Pilot</button>
-      <button onclick="showTab('vision')" id="btn-vision" class="tab-btn px-3 py-1.5 rounded-lg text-slate-300 hover:bg-white/5 transition">Crop Vision</button>
-      <button onclick="showTab('mandi')" id="btn-mandi" class="tab-btn px-3 py-1.5 rounded-lg text-slate-300 hover:bg-white/5 transition">Mandi & ONDC</button>
-      <button onclick="showTab('arch')" id="btn-arch" class="tab-btn px-3 py-1.5 rounded-lg text-slate-300 hover:bg-white/5 transition">Architecture</button>
-    </nav>
   </header>
 
-  <main class="flex-1 max-w-6xl w-full mx-auto px-4 md:px-8 py-6 space-y-6">
-    <!-- TAB 1: OVERVIEW -->
-    <section id="tab-overview" class="space-y-6">
-      <div class="glass rounded-2xl p-6 md:p-8 flex flex-col md:flex-row justify-between gap-6 items-start md:items-center">
-        <div class="space-y-3 max-w-2xl">
-          <div class="inline-flex items-center gap-2 text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1 rounded-full">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Zero-App WhatsApp & IVR Intelligence
+  <!-- HERO SECTION -->
+  <section class="min-h-screen pt-28 pb-16 px-4 md:px-8 max-w-6xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-12">
+    <div class="max-w-xl space-y-6">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-pill text-xs text-green-300 font-medium">
+        <span class="w-2 h-2 rounded-full bg-green-400 animate-ping"></span>
+        Adaptics Hackathon R2 • Built by Bharathkumar R
+      </div>
+
+      <h1 class="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight leading-[1.08] text-white">
+        Farm Smarter<br />on <span class="neon-text">WhatsApp</span>
+      </h1>
+
+      <p class="text-slate-300 text-base md:text-lg leading-relaxed">
+        Instant access to live mandi prices, hyper-local advisories, MobileNetV3 crop disease diagnosis, and direct ONDC buyer payouts—via voice notes in 12 Indian dialects.
+      </p>
+
+      <div class="flex flex-wrap items-center gap-3.5 pt-1">
+        <button onclick="focusChat()" class="neon-btn px-6 py-3.5 rounded-full text-emerald-950 font-extrabold text-sm flex items-center gap-2">
+          Start Chatting Now <span>→</span>
+        </button>
+        <a href="#features" class="glass-pill hover:bg-white/10 px-6 py-3.5 rounded-full text-white font-semibold text-sm transition">
+          Explore Features
+        </a>
+      </div>
+
+      <div class="grid grid-cols-3 gap-3 pt-4 border-t border-white/10">
+        <div>
+          <div class="text-2xl font-extrabold text-green-400">-40%</div>
+          <div class="text-xs text-slate-400">Post-Harvest Loss</div>
+        </div>
+        <div>
+          <div class="text-2xl font-extrabold text-green-400">+25%</div>
+          <div class="text-xs text-slate-400">Net Farmer Income</div>
+        </div>
+        <div>
+          <div class="text-2xl font-extrabold text-white">92.4%</div>
+          <div class="text-xs text-slate-400">Pest AI Accuracy</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HERO RIGHT: INTERACTIVE WHATSAPP IPHONE MOCKUP -->
+    <div id="hero-phone" class="w-full max-w-[360px] shrink-0">
+      <div class="phone-frame p-3">
+        <div class="phone-notch"></div>
+        <!-- WhatsApp Top Bar -->
+        <div class="flex items-center justify-between px-3 py-2.5 bg-[#0f1c16] rounded-2xl border border-white/5 mb-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-full bg-green-500/20 border border-green-400/40 flex items-center justify-center text-green-400 font-bold text-sm">KP</div>
+            <div>
+              <div class="text-xs font-bold text-white flex items-center gap-1">
+                KrishiPulse AI <span class="text-green-400">✓</span>
+              </div>
+              <div class="text-[10px] text-green-400">● Online • Bhashini Voice Active</div>
+            </div>
           </div>
-          <h1 class="text-2xl md:text-4xl font-extrabold text-white tracking-tight">Voice-First Agri Co-Pilot & Direct ONDC Mandi Routing</h1>
-          <p class="text-slate-300 text-sm md:text-base">Tackling India's 20–30% post-harvest loss and middleman margin erosion. Smallholder farmers speak in 12 regional dialects via Bhashini ASR/TTS to diagnose pests, forecast mandi prices, and lock instant farmgate UPI payouts.</p>
-          <div class="flex flex-wrap gap-3 pt-1">
-            <button onclick="showTab('voice')" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-bold text-sm transition">Try Voice Co-Pilot →</button>
-            <button onclick="showTab('vision')" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold text-sm transition">Run Leaf Scan</button>
-            <button onclick="showTab('mandi')" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold text-sm transition">Compare Mandi Profit</button>
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-green-500/15 text-green-300 font-mono">142ms</span>
+        </div>
+
+        <!-- Chat Messages -->
+        <div id="heroChat" class="h-[310px] overflow-y-auto space-y-2.5 px-1 text-xs">
+          <div class="ml-auto bg-[#075e54] text-white rounded-2xl rounded-tr-sm px-3.5 py-2.5 max-w-[85%] shadow">
+            What is today's Tomato rate in Koyambedu vs direct ONDC?
+            <div class="text-[9px] text-emerald-200/70 text-right mt-1">4:48 PM ✓✓</div>
+          </div>
+          <div class="bg-[#13201a] border border-white/10 text-slate-100 rounded-2xl rounded-tl-sm px-3.5 py-2.5 max-w-[90%] shadow">
+            <div class="text-[10px] text-green-400 font-semibold mb-1">🎙️ Voice Reply Ready</div>
+            Vanakkam! Today's Koyambedu middleman rate is <strong>₹2,400/qtl</strong>. Direct ONDC buyers are offering <strong>₹3,150/qtl</strong> (+₹750 extra) with instant farmgate UPI escrow. Should I lock pickup?
+            <div class="text-[9px] text-slate-400 text-right mt-1">4:48 PM</div>
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-3 w-full md:w-72 shrink-0">
-          <div class="bg-black/40 border border-emerald-500/20 rounded-xl p-3.5">
-            <div class="text-2xl font-black text-emerald-400">-40%</div>
-            <div class="text-xs text-slate-400 mt-1">Post-Harvest Spoilage</div>
+
+        <!-- Quick Prompts -->
+        <div class="flex gap-1.5 overflow-x-auto py-2.5 no-scrollbar">
+          <button onclick="sendQuick('Yellow spots on paddy leaf')" class="shrink-0 text-[10px] px-2.5 py-1 rounded-full bg-white/10 hover:bg-green-500/25 text-slate-200 transition">🌾 Paddy Spots</button>
+          <button onclick="sendQuick('Book ONDC pickup for 10 qtl')" class="shrink-0 text-[10px] px-2.5 py-1 rounded-full bg-white/10 hover:bg-green-500/25 text-slate-200 transition">🚛 Book ONDC</button>
+          <button onclick="sendQuick('7-day rain & spray forecast')" class="shrink-0 text-[10px] px-2.5 py-1 rounded-full bg-white/10 hover:bg-green-500/25 text-slate-200 transition">🌧️ Weather</button>
+        </div>
+
+        <!-- Input Bar -->
+        <div class="flex items-center gap-2 bg-[#111b16] border border-white/10 rounded-full px-3 py-1.5">
+          <input id="chatInput" type="text" placeholder="Type or tap send..." onkeydown="if(event.key==='Enter')sendMsg()" class="flex-1 bg-transparent text-xs text-white placeholder-slate-500 focus:outline-none" />
+          <button onclick="sendMsg()" class="w-8 h-8 rounded-full bg-green-500 hover:bg-green-400 text-emerald-950 font-bold flex items-center justify-center text-sm transition">➤</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- AS EASY AS 1-2-3 WITH QR SCANNER PHONE -->
+  <section id="how-it-works" class="py-20 px-4 md:px-8 max-w-6xl mx-auto reveal">
+    <div class="grid lg:grid-cols-2 gap-12 items-center">
+      <div class="space-y-6">
+        <div class="text-xs font-bold uppercase tracking-widest text-green-400">Zero App Downloads</div>
+        <h2 class="text-3xl md:text-5xl font-extrabold text-white leading-tight">
+          As Easy As <span class="neon-text">1 - 2 - 3</span>
+        </h2>
+        <p class="text-slate-400 text-sm md:text-base">Designed for zero-literacy adoption on any budget smartphone or feature phone via WhatsApp & IVR.</p>
+
+        <div class="space-y-3">
+          <div class="glass-card rounded-2xl p-4 flex items-start gap-4">
+            <div class="w-9 h-9 rounded-xl bg-green-500/15 border border-green-400/30 text-green-400 font-extrabold flex items-center justify-center shrink-0">01</div>
+            <div>
+              <div class="font-bold text-white text-sm">Scan the QR or Send "Hi"</div>
+              <p class="text-xs text-slate-400 mt-0.5">No logins, passwords, or Play Store installs. Connects directly to KrishiPulse WhatsApp Cloud Bot.</p>
+            </div>
           </div>
-          <div class="bg-black/40 border border-emerald-500/20 rounded-xl p-3.5">
-            <div class="text-2xl font-black text-emerald-400">+25%</div>
-            <div class="text-xs text-slate-400 mt-1">Net Farmer Income</div>
+          <div class="glass-card rounded-2xl p-4 flex items-start gap-4">
+            <div class="w-9 h-9 rounded-xl bg-green-500/15 border border-green-400/30 text-green-400 font-extrabold flex items-center justify-center shrink-0">02</div>
+            <div>
+              <div class="font-bold text-white text-sm">Speak in Your Dialect or Snap a Leaf</div>
+              <p class="text-xs text-slate-400 mt-0.5">Bhashini ASR understands 12 regional dialects while MobileNetV3 diagnoses crop pests in under 2 seconds.</p>
+            </div>
           </div>
-          <div class="bg-black/40 border border-emerald-500/20 rounded-xl p-3.5">
-            <div class="text-2xl font-black text-white">92.4%</div>
-            <div class="text-xs text-slate-400 mt-1">Pest Vision Accuracy</div>
-          </div>
-          <div class="bg-black/40 border border-emerald-500/20 rounded-xl p-3.5">
-            <div class="text-2xl font-black text-white">12</div>
-            <div class="text-xs text-slate-400 mt-1">Bhashini Dialects</div>
+          <div class="glass-card rounded-2xl p-4 flex items-start gap-4">
+            <div class="w-9 h-9 rounded-xl bg-green-500/15 border border-green-400/30 text-green-400 font-extrabold flex items-center justify-center shrink-0">03</div>
+            <div>
+              <div class="font-bold text-white text-sm">Sell Direct via ONDC & Instant UPI</div>
+              <p class="text-xs text-slate-400 mt-0.5">Skip middlemen by pooling harvest with nearby farmers for verified buyers and instant farmgate UPI escrow.</p>
+            </div>
           </div>
         </div>
       </div>
 
-      <div class="grid md:grid-cols-3 gap-4">
-        <div class="glass rounded-2xl p-5 space-y-2">
-          <div class="text-emerald-400 font-bold text-sm">01 • Bhashini Vernacular Voice</div>
-          <p class="text-xs text-slate-300 leading-relaxed">No app downloads or typing. Farmers send WhatsApp voice notes in Tamil, Hindi, Telugu, or English and receive spoken advisories in under 3 seconds.</p>
-        </div>
-        <div class="glass rounded-2xl p-5 space-y-2">
-          <div class="text-emerald-400 font-bold text-sm">02 • MobileNetV3 Crop Vision</div>
-          <p class="text-xs text-slate-300 leading-relaxed">Instant leaf disease & pest detection from a smartphone photo, paired with KVK-verified organic and chemical dosage plans.</p>
-        </div>
-        <div class="glass rounded-2xl p-5 space-y-2">
-          <div class="text-emerald-400 font-bold text-sm">03 • ONDC + UPI Escrow Routing</div>
-          <p class="text-xs text-slate-300 leading-relaxed">XGBoost forecasts 7-day Agmarknet prices and pools nearby smallholders to sell directly to institutional buyers with instant UPI settlement.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 2: VOICE CO-PILOT -->
-    <section id="tab-voice" class="hidden grid md:grid-cols-2 gap-6">
-      <div class="glass rounded-2xl p-5 flex flex-col justify-between space-y-4">
-        <div class="flex items-center justify-between border-b border-white/10 pb-3">
+      <!-- QR Code Phone Visual -->
+      <div class="flex justify-center">
+        <div class="phone-frame w-full max-w-[310px] p-5 text-center space-y-4">
+          <div class="phone-notch"></div>
+          <div class="text-xs font-semibold text-green-400 tracking-wider uppercase">Scan to Connect</div>
+          <div class="relative mx-auto w-52 h-52 bg-white rounded-2xl p-4 flex items-center justify-center shadow-2xl">
+            <div class="scan-laser"></div>
+            <!-- Crisp Vector QR Code -->
+            <svg viewBox="0 0 100 100" class="w-full h-full text-slate-950" fill="currentColor">
+              <rect x="6" y="6" width="24" height="24" rx="3" fill="none" stroke="currentColor" stroke-width="6"/>
+              <rect x="13" y="13" width="10" height="10" rx="1"/>
+              <rect x="70" y="6" width="24" height="24" rx="3" fill="none" stroke="currentColor" stroke-width="6"/>
+              <rect x="77" y="13" width="10" height="10" rx="1"/>
+              <rect x="6" y="70" width="24" height="24" rx="3" fill="none" stroke="currentColor" stroke-width="6"/>
+              <rect x="13" y="77" width="10" height="10" rx="1"/>
+              <rect x="40" y="10" width="8" height="8"/><rect x="52" y="10" width="8" height="8"/>
+              <rect x="40" y="24" width="18" height="8"/><rect x="10" y="40" width="16" height="8"/>
+              <rect x="34" y="40" width="12" height="12" fill="#16a34a"/><rect x="52" y="40" width="16" height="8"/>
+              <rect x="74" y="40" width="16" height="14"/><rect x="10" y="54" width="22" height="8"/>
+              <rect x="40" y="58" width="14" height="14"/><rect x="60" y="58" width="12" height="8"/>
+              <rect x="78" y="62" width="12" height="16"/><rect x="40" y="78" width="20" height="12"/>
+              <rect x="66" y="82" width="24" height="8"/>
+            </svg>
+          </div>
           <div>
-            <div class="font-bold text-white">WhatsApp Farmer Co-Pilot</div>
-            <div class="text-xs text-emerald-400">● Online • Bhashini ASR/TTS Active</div>
+            <div class="text-sm font-bold text-white">KrishiPulse WhatsApp Bot</div>
+            <div class="text-[11px] text-slate-400">Point your camera to launch instant voice advisory</div>
           </div>
-          <select id="langSelect" class="bg-black/60 border border-emerald-500/30 text-xs rounded-lg px-2.5 py-1.5 text-white">
-            <option value="en-IN">English (India)</option>
-            <option value="ta-IN">Tamil (தமிழ்)</option>
-            <option value="hi-IN">Hindi (हिन्दी)</option>
-            <option value="te-IN">Telugu (తెలుగు)</option>
-          </select>
-        </div>
-
-        <div id="chatBox" class="space-y-3 h-72 overflow-y-auto pr-1 text-sm">
-          <div class="bg-emerald-950/60 border border-emerald-500/20 rounded-xl p-3 max-w-[88%]">
-            <div class="text-[11px] text-emerald-400 font-semibold mb-1">KrishiPulse AI</div>
-            Vanakkam! Send a voice query or tap a quick prompt below to check live mandi prices, weather, or pest remedies.
-          </div>
-        </div>
-
-        <div class="space-y-2">
-          <div class="flex flex-wrap gap-1.5 text-xs">
-            <button onclick="sendQuick('Tomato price today in Koyambedu vs ONDC?')" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-emerald-500/20 text-slate-200">Tomato Mandi Price</button>
-            <button onclick="sendQuick('Yellow spots on paddy leaves, what spray to use?')" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-emerald-500/20 text-slate-200">Paddy Leaf Spots</button>
-            <button onclick="sendQuick('Book direct ONDC pickup for 400 kg onions')" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-emerald-500/20 text-slate-200">Book ONDC Pickup</button>
-          </div>
-          <div class="flex gap-2">
-            <input id="voiceInput" type="text" placeholder="Type or tap mic..." class="flex-1 bg-black/50 border border-white/15 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-400" />
-            <button onclick="sendVoice()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-bold text-sm">Send</button>
+          <div class="inline-flex items-center gap-1.5 text-[11px] text-green-400 bg-green-500/10 border border-green-500/30 px-3 py-1 rounded-full">
+            ● Verified ONDC & Bhashini Node
           </div>
         </div>
       </div>
+    </div>
+  </section>
 
-      <div class="glass rounded-2xl p-6 space-y-4">
-        <h2 class="font-bold text-lg text-white">Live Bhashini Pipeline Trace</h2>
-        <p class="text-xs text-slate-400">Real-time execution telemetry for zero-literacy voice interaction.</p>
-        <div class="space-y-3 text-xs">
-          <div class="bg-black/40 border border-white/10 rounded-xl p-3.5 flex justify-between">
-            <span class="text-slate-300">1. Audio Ingress (WhatsApp Cloud API)</span>
-            <span id="p-step1" class="text-emerald-400 font-mono">READY</span>
-          </div>
-          <div class="bg-black/40 border border-white/10 rounded-xl p-3.5 flex justify-between">
-            <span class="text-slate-300">2. Bhashini ASR (Vernacular → Text)</span>
-            <span id="p-step2" class="text-emerald-400 font-mono">142 ms</span>
-          </div>
-          <div class="bg-black/40 border border-white/10 rounded-xl p-3.5 flex justify-between">
-            <span class="text-slate-300">3. Agri-RAG + Agmarknet Live Lookup</span>
-            <span id="p-step3" class="text-emerald-400 font-mono">210 ms</span>
-          </div>
-          <div class="bg-black/40 border border-white/10 rounded-xl p-3.5 flex justify-between">
-            <span class="text-slate-300">4. Bhashini TTS (Spoken Audio Reply)</span>
-            <span id="p-step4" class="text-emerald-400 font-mono">Browser TTS Ready</span>
-          </div>
-        </div>
-      </div>
-    </section>
+  <!-- INTERACTIVE FEATURES + CROP VISION + ONDC LAB -->
+  <section id="features" class="py-20 px-4 md:px-8 max-w-6xl mx-auto space-y-12 reveal">
+    <div class="text-center max-w-2xl mx-auto space-y-3">
+      <div class="text-xs font-bold uppercase tracking-widest text-green-400">Live Interactive Prototype</div>
+      <h2 class="text-3xl md:text-5xl font-extrabold text-white">Built for Real-World <span class="neon-text">Impact</span></h2>
+      <p class="text-slate-400 text-sm md:text-base">Test our live MobileNetV3 Crop Vision lab and XGBoost + ONDC Mandi Profit Calculator below.</p>
+    </div>
 
-    <!-- TAB 3: CROP VISION -->
-    <section id="tab-vision" class="hidden grid md:grid-cols-2 gap-6">
-      <div class="glass rounded-2xl p-6 space-y-4">
+    <div id="mandi-lab" class="grid lg:grid-cols-2 gap-6">
+      <!-- CROP VISION LAB -->
+      <div class="glass-card rounded-3xl p-6 space-y-5">
         <div class="flex items-center justify-between">
-          <h2 class="font-bold text-lg text-white">MobileNetV3 Leaf Vision Lab</h2>
-          <span class="text-xs text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full">Edge-Ready • 14 MB</span>
+          <div>
+            <div class="text-xs text-green-400 font-bold uppercase tracking-wider">01 • Crop Vision AI</div>
+            <h3 class="text-xl font-extrabold text-white">MobileNetV3 Disease Detection</h3>
+          </div>
+          <span class="text-[11px] px-2.5 py-1 rounded-full bg-green-500/15 text-green-300 border border-green-500/30">Edge Ready</span>
         </div>
-        <div id="scanBox" class="relative h-56 rounded-2xl bg-gradient-to-br from-emerald-950 to-black border border-emerald-500/30 flex flex-col items-center justify-center overflow-hidden">
-          <div id="scanLaser" class="laser hidden"></div>
-          <div id="leafEmoji" class="text-6xl mb-2">🌿</div>
-          <div id="scanStatus" class="text-xs text-slate-300">Select a crop sample below to run AI diagnosis</div>
+
+        <div class="relative h-48 rounded-2xl bg-gradient-to-br from-emerald-950/90 to-black border border-green-500/25 flex flex-col items-center justify-center overflow-hidden">
+          <div id="visionLaser" class="scan-laser hidden"></div>
+          <div id="visionIcon" class="text-6xl mb-2">🌿</div>
+          <div id="visionStatus" class="text-xs text-slate-300 px-4 text-center">Tap any crop sample below to run real-time leaf pathology</div>
         </div>
+
         <div class="grid grid-cols-3 gap-2 text-xs">
-          <button onclick="runScan('tomato')" class="p-2.5 rounded-xl bg-white/10 hover:bg-emerald-500/20 text-white font-medium">🍅 Tomato Blight</button>
-          <button onclick="runScan('paddy')" class="p-2.5 rounded-xl bg-white/10 hover:bg-emerald-500/20 text-white font-medium">🌾 Paddy Blast</button>
-          <button onclick="runScan('cotton')" class="p-2.5 rounded-xl bg-white/10 hover:bg-emerald-500/20 text-white font-medium">☁️ Cotton Aphid</button>
+          <button onclick="runVision('tomato')" class="py-2.5 px-2 rounded-xl bg-white/5 hover:bg-green-500/20 border border-white/10 text-white font-semibold transition">🍅 Tomato Blight</button>
+          <button onclick="runVision('paddy')" class="py-2.5 px-2 rounded-xl bg-white/5 hover:bg-green-500/20 border border-white/10 text-white font-semibold transition">🌾 Paddy Blast</button>
+          <button onclick="runVision('cotton')" class="py-2.5 px-2 rounded-xl bg-white/5 hover:bg-green-500/20 border border-white/10 text-white font-semibold transition">☁️ Cotton Aphid</button>
+        </div>
+
+        <div id="visionOutput" class="bg-black/40 border border-white/10 rounded-2xl p-4 text-xs text-slate-400">
+          KVK-verified organic and chemical dosage recommendations will appear here after scanning.
         </div>
       </div>
 
-      <div class="glass rounded-2xl p-6 space-y-4">
-        <h2 class="font-bold text-lg text-white">KVK-Verified Diagnostic Report</h2>
-        <div id="diagResult" class="space-y-3 text-sm text-slate-300">
-          <p class="text-slate-400 text-xs">Run a scan on the left to view disease confidence, severity, and exact organic/chemical dosage.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 4: MANDI & ONDC -->
-    <section id="tab-mandi" class="hidden space-y-6">
-      <div class="grid md:grid-cols-2 gap-6">
-        <div class="glass rounded-2xl p-6 space-y-4">
-          <h2 class="font-bold text-lg text-white">7-Day XGBoost Price Forecast (₹/Quintal)</h2>
-          <canvas id="mandiChart" height="190"></canvas>
+      <!-- MANDI & ONDC ROUTING LAB -->
+      <div class="glass-card rounded-3xl p-6 space-y-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-xs text-green-400 font-bold uppercase tracking-wider">02 • Market Discovery</div>
+            <h3 class="text-xl font-extrabold text-white">XGBoost Forecast & ONDC Escrow</h3>
+          </div>
+          <span class="text-[11px] px-2.5 py-1 rounded-full bg-green-500/15 text-green-300 border border-green-500/30">Agmarknet Live</span>
         </div>
 
-        <div class="glass rounded-2xl p-6 space-y-4">
-          <h2 class="font-bold text-lg text-white">Direct ONDC vs Middleman Calculator</h2>
-          <div class="space-y-3 text-sm">
-            <div>
-              <label class="text-xs text-slate-400">Crop</label>
-              <select id="calcCrop" onchange="calcProfit()" class="w-full mt-1 bg-black/50 border border-white/15 rounded-xl px-3 py-2 text-white">
-                <option value="2400,3150">Tomato (Local ₹24/kg vs ONDC ₹31.5/kg)</option>
-                <option value="1900,2550">Onion (Local ₹19/kg vs ONDC ₹25.5/kg)</option>
-                <option value="2200,2780">Paddy (Local ₹22/kg vs ONDC ₹27.8/kg)</option>
-              </select>
-            </div>
-            <div>
-              <label class="text-xs text-slate-400">Harvest Quantity (Quintals): <span id="qtyLabel" class="text-emerald-400 font-bold">10</span> qtl</label>
-              <input id="calcQty" type="range" min="2" max="50" value="10" oninput="calcProfit()" class="w-full accent-emerald-500 mt-1" />
-            </div>
-            <div class="grid grid-cols-2 gap-3 pt-2">
-              <div class="bg-black/40 border border-white/10 rounded-xl p-3">
-                <div class="text-xs text-slate-400">Local Middleman</div>
-                <div id="midTotal" class="text-xl font-bold text-slate-300">₹24,000</div>
-              </div>
-              <div class="bg-emerald-950/60 border border-emerald-500/30 rounded-xl p-3">
-                <div class="text-xs text-emerald-300">KrishiPulse ONDC</div>
-                <div id="ondcTotal" class="text-xl font-bold text-emerald-400">₹31,500</div>
-              </div>
-            </div>
-            <div class="bg-emerald-500/15 border border-emerald-500/30 rounded-xl p-3 flex items-center justify-between">
-              <span class="text-xs text-emerald-200">Extra Profit Locked via Direct Routing:</span>
-              <span id="extraGain" class="text-lg font-black text-emerald-400">+₹7,500</span>
-            </div>
-            <button onclick="lockEscrow()" id="escrowBtn" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-bold transition">Lock Buyer & Instant UPI Escrow</button>
+        <div class="bg-black/35 rounded-2xl p-3 border border-white/5">
+          <canvas id="priceChart" height="135"></canvas>
+        </div>
+
+        <div class="grid sm:grid-cols-2 gap-3 text-xs">
+          <div>
+            <label class="text-slate-400 block mb-1">Select Crop</label>
+            <select id="cropSelect" onchange="updateCalc()" class="w-full bg-black/60 border border-white/15 rounded-xl px-3 py-2 text-white">
+              <option value="2400,3150">Tomato (₹24 vs ₹31.5/kg)</option>
+              <option value="1900,2550">Onion (₹19 vs ₹25.5/kg)</option>
+              <option value="2200,2780">Paddy (₹22 vs ₹27.8/kg)</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-slate-400 block mb-1">Quantity: <span id="qVal" class="text-green-400 font-bold">10</span> Quintals</label>
+            <input id="qSlider" type="range" min="2" max="50" value="10" oninput="updateCalc()" class="w-full accent-green-500 mt-2" />
           </div>
         </div>
-      </div>
-    </section>
 
-    <!-- TAB 5: ARCHITECTURE -->
-    <section id="tab-arch" class="hidden glass rounded-2xl p-6 space-y-4">
-      <h2 class="font-bold text-xl text-white">System Architecture & Tech Stack</h2>
-      <div class="grid md:grid-cols-4 gap-4 text-xs">
-        <div class="bg-black/40 border border-white/10 rounded-xl p-4 space-y-1.5">
-          <div class="text-emerald-400 font-bold">1. Farmer Interface</div>
-          <p class="text-slate-300">WhatsApp Cloud API & Toll-Free IVR. Zero app installation, works on 2G/3G feature & budget phones.</p>
+        <div class="grid grid-cols-3 gap-2.5 text-center">
+          <div class="bg-black/40 border border-white/10 rounded-xl p-2.5">
+            <div class="text-[10px] text-slate-400">Middleman</div>
+            <div id="midVal" class="text-sm font-bold text-slate-300 mt-0.5">₹24,000</div>
+          </div>
+          <div class="bg-green-950/60 border border-green-500/30 rounded-xl p-2.5">
+            <div class="text-[10px] text-green-300">ONDC Direct</div>
+            <div id="ondcVal" class="text-sm font-bold text-green-400 mt-0.5">₹31,500</div>
+          </div>
+          <div class="bg-green-500/15 border border-green-400/40 rounded-xl p-2.5">
+            <div class="text-[10px] text-green-200">Extra Profit</div>
+            <div id="gainVal" class="text-sm font-extrabold text-green-400 mt-0.5">+₹7,500</div>
+          </div>
         </div>
-        <div class="bg-black/40 border border-white/10 rounded-xl p-4 space-y-1.5">
-          <div class="text-emerald-400 font-bold">2. Language Layer</div>
-          <p class="text-slate-300">Bhashini ULCA ASR & TTS pipelines supporting 12 Indian regional dialects with noise cancellation.</p>
-        </div>
-        <div class="bg-black/40 border border-white/10 rounded-xl p-4 space-y-1.5">
-          <div class="text-emerald-400 font-bold">3. AI Inference</div>
-          <p class="text-slate-300">MobileNetV3 for leaf pathology + XGBoost trained on Agmarknet historical arrivals & IMD weather.</p>
-        </div>
-        <div class="bg-black/40 border border-white/10 rounded-xl p-4 space-y-1.5">
-          <div class="text-emerald-400 font-bold">4. Commerce & Payout</div>
-          <p class="text-slate-300">ONDC Seller Node for pooled FPO/buyer dispatch + NPCI UPI Escrow for instant farmgate settlement.</p>
+
+        <button id="upiBtn" onclick="lockUPI()" class="w-full py-3 rounded-xl neon-btn text-emerald-950 font-extrabold text-xs">
+          Lock Direct ONDC Buyer & Instant UPI Escrow →
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- LOVED BY FARMERS (TESTIMONIALS) -->
+  <section id="testimonials" class="py-20 px-4 md:px-8 max-w-6xl mx-auto space-y-10 reveal">
+    <div class="text-center space-y-2">
+      <h2 class="text-3xl md:text-5xl font-extrabold text-white">Loved by <span class="neon-text">Farmers</span></h2>
+      <p class="text-slate-400 text-sm">Projected impact modeled across smallholder cooperatives in India.</p>
+    </div>
+
+    <div class="grid md:grid-cols-3 gap-5">
+      <div class="glass-card rounded-3xl p-6 flex flex-col justify-between space-y-5">
+        <p class="text-sm text-slate-200 leading-relaxed">"Speaking in Tamil on WhatsApp saved my entire paddy crop from blast disease. No complicated apps—just a voice note and clear spray instructions."</p>
+        <div class="flex items-center justify-between pt-3 border-t border-white/10">
+          <div>
+            <div class="font-bold text-white text-sm">Muruganandam S.</div>
+            <div class="text-xs text-green-400">Thanjavur, Tamil Nadu</div>
+          </div>
+          <span class="text-xs text-slate-400">🌾 Paddy</span>
         </div>
       </div>
-    </section>
-  </main>
 
-  <footer class="text-center text-xs text-slate-500 py-4 border-t border-white/5">
-    KrishiPulse AI • Adaptics Open Innovation Hackathon (Round 2 Prototype) • Bharathkumar R
+      <div class="glass-card rounded-3xl p-6 flex flex-col justify-between space-y-5">
+        <p class="text-sm text-slate-200 leading-relaxed">"I sent a photo of spotted tomato leaves and got the exact organic neem dosage in 5 seconds. Holding harvest for 48 hours earned me ₹7,500 extra."</p>
+        <div class="flex items-center justify-between pt-3 border-t border-white/10">
+          <div>
+            <div class="font-bold text-white text-sm">Sunita Devi</div>
+            <div class="text-xs text-green-400">Nashik, Maharashtra</div>
+          </div>
+          <span class="text-xs text-slate-400">🍅 Tomato</span>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-3xl p-6 flex flex-col justify-between space-y-5">
+        <p class="text-sm text-slate-200 leading-relaxed">"Direct ONDC buyer pooling cut out three middlemen. The moment the truck weighed our onions at the farmgate, the UPI payment hit my bank."</p>
+        <div class="flex items-center justify-between pt-3 border-t border-white/10">
+          <div>
+            <div class="font-bold text-white text-sm">Mahesh Patel</div>
+            <div class="text-xs text-green-400">Anand, Gujarat</div>
+          </div>
+          <span class="text-xs text-slate-400">🧅 Onion</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EMPOWERING RURAL ROOTS (ABOUT & PILLARS) -->
+  <section id="about" class="py-20 px-4 md:px-8 max-w-6xl mx-auto space-y-10 reveal">
+    <div class="text-center max-w-3xl mx-auto space-y-4">
+      <h2 class="text-3xl md:text-5xl font-extrabold text-white leading-tight">
+        Empowering Rural Roots,<br /><span class="neon-text">Quantifying Agricultural Success</span>
+      </h2>
+      <p class="text-slate-300 text-sm md:text-base leading-relaxed">
+        KrishiPulse AI bridges centuries of traditional farming wisdom with modern AI—combining Bhashini ULCA, MobileNetV3, Agmarknet XGBoost forecasting, and ONDC digital commerce.
+      </p>
+    </div>
+
+    <div class="grid md:grid-cols-3 gap-5">
+      <div class="glass-card rounded-3xl p-6 space-y-3">
+        <div class="w-11 h-11 rounded-2xl bg-green-500/15 border border-green-400/30 flex items-center justify-center text-xl">🌱</div>
+        <h3 class="font-bold text-white text-lg">Tradition Meets Tech</h3>
+        <p class="text-xs text-slate-400 leading-relaxed">Validating time-tested farming intuition with real-time Agmarknet data, IMD weather alerts, and KVK scientific precision.</p>
+      </div>
+      <div class="glass-card rounded-3xl p-6 space-y-3">
+        <div class="w-11 h-11 rounded-2xl bg-green-500/15 border border-green-400/30 flex items-center justify-center text-xl">🎙️</div>
+        <h3 class="font-bold text-white text-lg">Inclusive Voice Design</h3>
+        <p class="text-xs text-slate-400 leading-relaxed">Built for every farmer regardless of technical literacy, through zero-app WhatsApp voice notes and toll-free IVR in 12 dialects.</p>
+      </div>
+      <div class="glass-card rounded-3xl p-6 space-y-3">
+        <div class="w-11 h-11 rounded-2xl bg-green-500/15 border border-green-400/30 flex items-center justify-center text-xl">⚡</div>
+        <h3 class="font-bold text-white text-lg">Direct Economic Impact</h3>
+        <p class="text-xs text-slate-400 leading-relaxed">Dedicated to eliminating 20–30% post-harvest spoilage and unlocking fair, transparent farmgate UPI settlements.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ ACCORDION -->
+  <section class="py-16 px-4 md:px-8 max-w-3xl mx-auto space-y-6 reveal">
+    <div class="text-center space-y-2">
+      <h2 class="text-3xl md:text-4xl font-extrabold text-white">Frequently Asked Questions</h2>
+      <p class="text-xs text-slate-400">Everything you need to know about the KrishiPulse AI platform.</p>
+    </div>
+
+    <div class="space-y-3" id="faqList">
+      <div class="glass-card rounded-2xl overflow-hidden">
+        <button onclick="toggleFaq(this)" class="w-full px-5 py-4 text-left flex items-center justify-between text-sm font-semibold text-white">
+          Do I need a smartphone or high-speed internet? <span class="text-green-400 text-lg">+</span>
+        </button>
+        <div class="hidden px-5 pb-4 text-xs text-slate-300 leading-relaxed">No! KrishiPulse AI works over lightweight WhatsApp voice messages on 2G/3G networks, and includes a toll-free IVR fallback for basic feature phones.</div>
+      </div>
+      <div class="glass-card rounded-2xl overflow-hidden">
+        <button onclick="toggleFaq(this)" class="w-full px-5 py-4 text-left flex items-center justify-between text-sm font-semibold text-white">
+          Which Indian languages are supported? <span class="text-green-400 text-lg">+</span>
+        </button>
+        <div class="hidden px-5 pb-4 text-xs text-slate-300 leading-relaxed">Powered by Bhashini ULCA ASR/TTS, KrishiPulse AI supports 12 regional Indian dialects including Tamil, Hindi, Telugu, Marathi, Kannada, Punjabi, Gujarati, and Bengali.</div>
+      </div>
+      <div class="glass-card rounded-2xl overflow-hidden">
+        <button onclick="toggleFaq(this)" class="w-full px-5 py-4 text-left flex items-center justify-between text-sm font-semibold text-white">
+          Is KrishiPulse AI free for smallholder farmers? <span class="text-green-400 text-lg">+</span>
+        </button>
+        <div class="hidden px-5 pb-4 text-xs text-slate-300 leading-relaxed">Yes—voice advisory, pest diagnostics, and mandi alerts are 100% free for farmers. Revenue is sustained via a tiny institutional buyer facilitation fee on ONDC trades.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CINEMATIC EMERALD CTA FOOTER -->
+  <footer class="relative mt-12 border-t border-white/10 overflow-hidden">
+    <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(34,197,94,0.25),transparent_65%)] pointer-events-none"></div>
+    <div class="max-w-4xl mx-auto px-4 py-20 text-center space-y-6 relative z-10">
+      <h2 class="text-3xl md:text-5xl font-extrabold text-white">Ready to Transform<br />Your Farm?</h2>
+      <p class="text-slate-300 text-sm md:text-base max-w-lg mx-auto">Join the voice-first agricultural revolution. Zero apps, 12 regional dialects, and direct ONDC payouts.</p>
+      <div class="flex flex-wrap justify-center gap-3">
+        <a href="#hero-phone" class="neon-btn px-7 py-3.5 rounded-full text-emerald-950 font-extrabold text-sm">Open WhatsApp Co-Pilot</a>
+        <a href="https://github.com/itsmerbk/krishipulse-ai" target="_blank" class="glass-pill hover:bg-white/10 px-7 py-3.5 rounded-full text-white font-semibold text-sm transition">View GitHub Repo</a>
+      </div>
+      <div class="pt-10 text-xs text-slate-500">
+        © 2026 KrishiPulse AI • Adaptics Open Innovation Hackathon (Round 2) • Built by <span class="text-slate-300 font-semibold">Bharathkumar R</span>
+      </div>
+    </div>
   </footer>
 
   <script>
-    function showTab(id) {
-      ['overview','voice','vision','mandi','arch'].forEach(t => {
-        document.getElementById('tab-' + t).classList.add('hidden');
-        document.getElementById('btn-' + t).classList.remove('active');
-        document.getElementById('btn-' + t).classList.add('text-slate-300');
-      });
-      document.getElementById('tab-' + id).classList.remove('hidden');
-      const btn = document.getElementById('btn-' + id);
-      btn.classList.add('active');
-      btn.classList.remove('text-slate-300');
-      if (id === 'mandi') initChart();
+    // Populate 3D Agricultural Photo Mosaic Background
+    const photos = [
+      'https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=400&q=70',
+      'https://images.unsplash.com/photo-1625246333195-78d9c38ad449?w=400&q=70',
+      'https://images.unsplash.com/photo-1592982537447-7440770cbfc9?w=400&q=70',
+      'https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?w=400&q=70',
+      'https://images.unsplash.com/photo-1586771107445-d3ca888129ff?w=400&q=70',
+      'https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=400&q=70',
+      'https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=400&q=70',
+      'https://images.unsplash.com/photo-1530836369250-ef72a3f5cda8?w=400&q=70',
+      'https://images.unsplash.com/photo-1560493676-04071c5f467b?w=400&q=70'
+    ];
+    const mosaic = document.getElementById('mosaicBg');
+    for (let i = 0; i < 24; i++) {
+      const div = document.createElement('div');
+      div.className = 'mosaic-tile';
+      div.style.backgroundImage = `url(${photos[i % photos.length]}), linear-gradient(135deg, #064e3b, #022c22)`;
+      mosaic.appendChild(div);
     }
 
-    function sendQuick(msg) {
-      document.getElementById('voiceInput').value = msg;
-      sendVoice();
-    }
+    // Scroll Reveal Observer
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+    }, { threshold: 0.12 });
+    document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
 
-    function sendVoice() {
-      const input = document.getElementById('voiceInput');
-      const text = input.value.trim();
-      if (!text) return;
-      const box = document.getElementById('chatBox');
-      box.innerHTML += `<div class="ml-auto bg-white/10 rounded-xl p-3 max-w-[85%] text-right text-white">${text}</div>`;
-      input.value = '';
-      let reply = "Based on live Agmarknet data, holding your harvest for 48 hours and routing via ONDC increases net realization by ₹750/quintal with instant UPI payout.";
-      if (text.toLowerCase().includes('paddy') || text.toLowerCase().includes('spot')) {
-        reply = "Likely Early Leaf Blight detected. Apply Tricyclazole 75% WP (0.6g/L) or Neem oil spray in the evening. Avoid excess nitrogen fertilizer for 7 days.";
-      } else if (text.toLowerCase().includes('onion') || text.toLowerCase().includes('pickup')) {
-        reply = "ONDC Pooled Pickup #KP-4092 confirmed! Verified buyer offered ₹25.5/kg (₹6.5/kg above local mandi). Farmgate UPI escrow is ready.";
+    // Hero WhatsApp Chat + TTS
+    function focusChat() {
+      document.getElementById('hero-phone').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => document.getElementById('chatInput').focus(), 400);
+    }
+    function sendQuick(t) { document.getElementById('chatInput').value = t; sendMsg(); }
+    function sendMsg() {
+      const inp = document.getElementById('chatInput');
+      const txt = inp.value.trim();
+      if (!txt) return;
+      const box = document.getElementById('heroChat');
+      box.innerHTML += `<div class="ml-auto bg-[#075e54] text-white rounded-2xl rounded-tr-sm px-3.5 py-2.5 max-w-[85%] shadow">${txt}<div class="text-[9px] text-emerald-200/70 text-right mt-1">Just now ✓✓</div></div>`;
+      inp.value = '';
+      box.scrollTop = box.scrollHeight;
+
+      let reply = "Agmarknet XGBoost forecast shows prices rising +8% in 48 hours. Routing via ONDC yields ₹750/qtl extra with instant farmgate UPI escrow.";
+      const low = txt.toLowerCase();
+      if (low.includes('paddy') || low.includes('spot')) {
+        reply = "Detected Paddy Leaf Blast (91.8% confidence). Apply Tricyclazole 75% WP (0.6g/L) or organic Pseudomonas spray before sunset.";
+      } else if (low.includes('book') || low.includes('ondc')) {
+        reply = "ONDC Pooled Pickup #KP-8841 locked! Buyer offered ₹31.5/kg. Farmgate UPI escrow is armed for instant settlement on weighing.";
+      } else if (low.includes('weather') || low.includes('rain')) {
+        reply = "IMD Alert: Light showers expected tomorrow 4 PM. Complete foliar spraying before 10 AM tomorrow for maximum absorption.";
       }
+
       setTimeout(() => {
-        box.innerHTML += `<div class="bg-emerald-950/60 border border-emerald-500/20 rounded-xl p-3 max-w-[88%]"><div class="text-[11px] text-emerald-400 font-semibold mb-1">KrishiPulse AI (Spoken Reply)</div>${reply}</div>`;
+        box.innerHTML += `<div class="bg-[#13201a] border border-white/10 text-slate-100 rounded-2xl rounded-tl-sm px-3.5 py-2.5 max-w-[90%] shadow"><div class="text-[10px] text-green-400 font-semibold mb-1">🎙️ Bhashini Voice Reply</div>${reply}<div class="text-[9px] text-slate-400 text-right mt-1">Just now</div></div>`;
         box.scrollTop = box.scrollHeight;
         if ('speechSynthesis' in window) {
           const u = new SpeechSynthesisUtterance(reply);
-          u.lang = document.getElementById('langSelect').value;
+          u.lang = document.getElementById('globalLang').value;
           window.speechSynthesis.cancel();
           window.speechSynthesis.speak(u);
         }
       }, 450);
     }
+    function syncLang() {
+      const lang = document.getElementById('globalLang').value;
+      const greetings = {
+        'en-IN': 'Language switched to English (India). Ask anything about crops or mandi prices!',
+        'ta-IN': 'தமிழ் தேர்வு செய்யப்பட்டது! பயிர் நோய் அல்லது மண்டி விலையை கேளுங்கள்.',
+        'hi-IN': 'हिन्दी चुनी गई! फसल रोग या मंडी भाव के बारे में पूछें।',
+        'te-IN': 'తెలుగు ఎంపిక చేయబడింది! పంట వ్యాధి లేదా మండి ధర అడగండి.'
+      };
+      const box = document.getElementById('heroChat');
+      box.innerHTML += `<div class="bg-[#13201a] border border-green-500/30 text-green-200 rounded-2xl px-3.5 py-2 text-[11px]">${greetings[lang]}</div>`;
+      box.scrollTop = box.scrollHeight;
+    }
 
-    const scans = {
-      tomato: { emoji: '🍅', name: 'Tomato Early Blight (Alternaria solani)', conf: '94.2%', sev: 'Moderate', org: 'Neem Oil 1500 ppm (3 ml/L) + Trichoderma', chem: 'Mancozeb 75% WP (2g/L) every 10 days' },
-      paddy: { emoji: '🌾', name: 'Paddy Leaf Blast (Magnaporthe oryzae)', conf: '91.8%', sev: 'High', org: 'Pseudomonas fluorescens (10g/L foliar spray)', chem: 'Tricyclazole 75% WP (0.6g/L) at booting stage' },
-      cotton: { emoji: '☁️', name: 'Cotton Aphid Infestation (Aphis gossypii)', conf: '93.5%', sev: 'Low–Moderate', org: 'Yellow sticky traps + 5% NSKE spray', chem: 'Imidacloprid 17.8% SL (0.5 ml/L)' }
+    // Crop Vision Lab
+    const visionData = {
+      tomato: { icon: '🍅', title: 'Tomato Early Blight (Alternaria solani)', conf: '94.2%', org: 'Neem Oil 1500 ppm (3 ml/L) + Trichoderma', chem: 'Mancozeb 75% WP (2g/L) every 10 days' },
+      paddy: { icon: '🌾', title: 'Paddy Leaf Blast (Magnaporthe oryzae)', conf: '91.8%', org: 'Pseudomonas fluorescens (10g/L spray)', chem: 'Tricyclazole 75% WP (0.6g/L) at booting' },
+      cotton: { icon: '☁️', title: 'Cotton Aphid Infestation (Aphis gossypii)', conf: '93.5%', org: 'Yellow sticky traps + 5% NSKE spray', chem: 'Imidacloprid 17.8% SL (0.5 ml/L)' }
     };
-
-    function runScan(key) {
-      const s = scans[key];
-      document.getElementById('leafEmoji').textContent = s.emoji;
-      document.getElementById('scanLaser').classList.remove('hidden');
-      document.getElementById('scanStatus').textContent = 'Running MobileNetV3 edge inference...';
+    function runVision(k) {
+      const d = visionData[k];
+      document.getElementById('visionIcon').textContent = d.icon;
+      document.getElementById('visionLaser').classList.remove('hidden');
+      document.getElementById('visionStatus').textContent = 'Running MobileNetV3 edge inference...';
       setTimeout(() => {
-        document.getElementById('scanLaser').classList.add('hidden');
-        document.getElementById('scanStatus').textContent = `Detected: ${s.name} (${s.conf})`;
-        document.getElementById('diagResult').innerHTML = `
-          <div class="bg-black/40 border border-emerald-500/30 rounded-xl p-4 space-y-2">
-            <div class="flex justify-between items-center">
-              <span class="font-bold text-white">${s.name}</span>
-              <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">${s.conf} Match</span>
-            </div>
-            <div class="text-xs text-amber-300">Severity: ${s.sev}</div>
-            <div class="text-xs"><strong class="text-emerald-400">Organic Remedy:</strong> ${s.org}</div>
-            <div class="text-xs"><strong class="text-emerald-400">KVK Chemical Dosage:</strong> ${s.chem}</div>
+        document.getElementById('visionLaser').classList.add('hidden');
+        document.getElementById('visionStatus').textContent = `${d.title} • ${d.conf} Match`;
+        document.getElementById('visionOutput').innerHTML = `
+          <div class="space-y-1.5 text-slate-200">
+            <div class="flex justify-between"><strong class="text-white">${d.title}</strong><span class="text-green-400 font-bold">${d.conf}</span></div>
+            <div><span class="text-green-400 font-semibold">Organic:</span> ${d.org}</div>
+            <div><span class="text-green-400 font-semibold">KVK Dosage:</span> ${d.chem}</div>
           </div>`;
-      }, 1100);
+      }, 1000);
     }
 
-    let chartInit = false;
-    function initChart() {
-      if (chartInit) return;
-      chartInit = true;
-      new Chart(document.getElementById('mandiChart'), {
-        type: 'line',
-        data: {
-          labels: ['Day 1', 'Day 2', 'Day 3', 'Today', 'Day +1', 'Day +2', 'Day +3'],
-          datasets: [
-            { label: 'ONDC Direct (₹/qtl)', data: [2900, 2950, 3020, 3150, 3240, 3310, 3400], borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.15)', fill: true, tension: 0.35 },
-            { label: 'Local Middleman (₹/qtl)', data: [2300, 2320, 2350, 2400, 2410, 2430, 2450], borderColor: '#94a3b8', borderDash: [5,5], tension: 0.35 }
-          ]
-        },
-        options: { plugins: { legend: { labels: { color: '#cbd5e1' } } }, scales: { x: { ticks: { color: '#94a3b8' } }, y: { ticks: { color: '#94a3b8' } } } }
-      });
+    // Mandi Chart & ONDC Calculator
+    new Chart(document.getElementById('priceChart'), {
+      type: 'line',
+      data: {
+        labels: ['D-3', 'D-2', 'D-1', 'Today', 'D+1', 'D+2', 'D+3'],
+        datasets: [
+          { label: 'ONDC Direct (₹/qtl)', data: [2900, 2960, 3040, 3150, 3240, 3310, 3420], borderColor: '#4ade80', backgroundColor: 'rgba(74,222,128,0.14)', fill: true, tension: 0.4 },
+          { label: 'Middleman (₹/qtl)', data: [2300, 2320, 2350, 2400, 2410, 2430, 2460], borderColor: '#64748b', borderDash: [4,4], tension: 0.4 }
+        ]
+      },
+      options: { plugins: { legend: { labels: { color: '#cbd5e1', boxWidth: 10, font: { size: 10 } } } }, scales: { x: { ticks: { color: '#94a3b8', font: { size: 10 } } }, y: { ticks: { color: '#94a3b8', font: { size: 10 } } } } }
+    });
+
+    function updateCalc() {
+      const [m, o] = document.getElementById('cropSelect').value.split(',').map(Number);
+      const q = Number(document.getElementById('qSlider').value);
+      document.getElementById('qVal').textContent = q;
+      document.getElementById('midVal').textContent = '₹' + (m * q).toLocaleString('en-IN');
+      document.getElementById('ondcVal').textContent = '₹' + (o * q).toLocaleString('en-IN');
+      document.getElementById('gainVal').textContent = '+₹' + ((o - m) * q).toLocaleString('en-IN');
     }
 
-    function calcProfit() {
-      const [mid, ondc] = document.getElementById('calcCrop').value.split(',').map(Number);
-      const qty = Number(document.getElementById('calcQty').value);
-      document.getElementById('qtyLabel').textContent = qty;
-      const mTot = mid * qty, oTot = ondc * qty;
-      document.getElementById('midTotal').textContent = '₹' + mTot.toLocaleString('en-IN');
-      document.getElementById('ondcTotal').textContent = '₹' + oTot.toLocaleString('en-IN');
-      document.getElementById('extraGain').textContent = '+₹' + (oTot - mTot).toLocaleString('en-IN');
+    function lockUPI() {
+      const b = document.getElementById('upiBtn');
+      b.textContent = '✓ ONDC Buyer Locked • Instant UPI Escrow #UPI-98421 Ready';
+      b.classList.remove('neon-btn', 'text-emerald-950');
+      b.classList.add('bg-emerald-700', 'text-white');
     }
 
-    function lockEscrow() {
-      const btn = document.getElementById('escrowBtn');
-      btn.textContent = '✓ ONDC Buyer Locked • UPI Escrow #UPI-98421 Ready';
-      btn.classList.replace('bg-emerald-500', 'bg-emerald-700');
-      btn.classList.replace('text-emerald-950', 'text-white');
+    function toggleFaq(btn) {
+      const panel = btn.nextElementSibling;
+      const icon = btn.querySelector('span');
+      const hidden = panel.classList.toggle('hidden');
+      icon.textContent = hidden ? '+' : '−';
     }
   </script>
 </body>
